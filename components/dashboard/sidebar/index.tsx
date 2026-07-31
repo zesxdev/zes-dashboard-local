@@ -125,7 +125,6 @@ const data = {
         { title: "Hermes", url: "/hermes", icon: GearIcon, isActive: false } as NavItem,
         { title: "Hermes Chat", url: "/hermes-chat", icon: LayoutLeftIcon, isActive: false } as NavItem,
         { title: "BitRouter", url: "/bitrouter", icon: AtomIcon, isActive: false } as NavItem,
-        { title: "BitRouter", url: "/bitrouter", icon: AtomIcon, isActive: false } as NavItem,
         { title: "Teams", url: "/teams", icon: BracketsIcon, isActive: false } as NavItem,
         { title: "Codex Web", url: "/codex-web", icon: GearIcon, isActive: false } as NavItem,
       ],
