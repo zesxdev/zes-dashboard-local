@@ -39,6 +39,9 @@ export async function GET(req: NextRequest) {
     case "entities":
       return NextResponse.json(run("entities"));
 
+    case "relations":
+      return NextResponse.json(run("relations", searchParams.get("limit") || "200"));
+
     case "search":
       const query = searchParams.get("q") || "";
       return NextResponse.json(run("search", query));

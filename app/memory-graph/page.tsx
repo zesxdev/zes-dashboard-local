@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Search, Database, Hash, Layers, Zap, Tag, Network,
-  Sparkles, RefreshCw, RotateCcw,
+  Sparkles, RefreshCw, RotateCcw, Link2,
 } from "lucide-react";
 import Link from "next/link";
 import MemoryForceGraph, { GraphFact, GraphRel } from "@/components/dashboard/memory-force-graph";
@@ -27,6 +27,7 @@ const EDGE_COLORS: Record<string, string> = {
   root_entity: "rgba(167,139,250,0.35)",
   entity_fact: "rgba(96,165,250,0.22)",
   shared_tag: "rgba(45,212,191,0.18)",
+  relation: "rgba(52,199,123,0.45)",
 };
 
 function formatTS(ts: string): string {
@@ -41,6 +42,7 @@ export default function MemoryGraphPage() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showTriples, setShowTriples] = useState(true);
 
   const [nodes, setNodes] = useState<GraphFact[]>([]);
   const [rels, setRels] = useState<GraphRel[]>([]);
@@ -48,13 +50,15 @@ export default function MemoryGraphPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [factsRes, entitiesRes] = await Promise.all([
+      const [factsRes, entitiesRes, triplesRes] = await Promise.all([
         fetch("/api/memory?path=facts&limit=100&offset=0&sort=trust_desc"),
         fetch("/api/memory?path=entities"),
+        fetch("/api/memory?path=relations"),
       ]);
 
       const factsData = factsRes.ok ? await factsRes.json() : { facts: [] };
       const entitiesData = entitiesRes.ok ? await entitiesRes.json() : { entities: [] };
+      const triplesData = triplesRes.ok ? await triplesRes.json() : { relations: [] };
 
       const facts: GraphFact[] = (factsData.facts || []).map((f: any) => ({
         id: f.fact_id,
@@ -93,6 +97,14 @@ export default function MemoryGraphPage() {
       }
 
       setNodes(facts);
+      // Relation triples (Option B) — only edges whose endpoints render as entity hubs
+      const entNames = new Set(facts.flatMap(f => f.entities).map(e => e.toLowerCase()));
+      (triplesData.relations || []).forEach((r: any) => {
+        const s = r.subject, o = r.object;
+        if (!s || !o || String(s).toLowerCase() === String(o).toLowerCase()) return;
+        if (!entNames.has(String(s).toLowerCase()) || !entNames.has(String(o).toLowerCase())) return;
+        relations.push({ from: String(s), to: String(o), type: "relation", predicate: r.predicate || "related_to" });
+      });
       setRels(relations);
     } catch {}
     setLoading(false);
@@ -114,6 +126,8 @@ export default function MemoryGraphPage() {
     q === "" || n.text.toLowerCase().includes(q) || n.tags.some(t => t.includes(q)) || n.category.includes(q) || n.entities.some(e => e.toLowerCase().includes(q))
   );
   const filteredIds = new Set(filtered.map(n => n.id));
+  const shownRels = showTriples ? rels : rels.filter(r => r.type !== "relation");
+  const tripleCount = rels.filter(r => r.type === "relation").length;
 
   const selected = selectedId != null ? nodes.find(n => n.id === selectedId) ?? null : null;
   const connectedIds = selected
@@ -127,7 +141,7 @@ export default function MemoryGraphPage() {
     <DashboardPageLayout
       header={{
         title: "Memory Graph",
-        description: `${nodes.length} facts · ${rels.length} relations · holographic knowledge graph`,
+        description: `${nodes.length} facts · ${shownRels.length} edges (${tripleCount} triples) · holographic knowledge graph`,
         icon: Network,
       }}
     >
@@ -164,6 +178,14 @@ export default function MemoryGraphPage() {
           <RefreshCw className={cn("size-4", loading && "animate-spin")} />
         </Button>
         <Button
+          variant={showTriples ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setShowTriples(v => !v)}
+          title="Toggle relation-triple edges"
+        >
+          <Link2 className="size-4" />
+        </Button>
+        <Button
           variant="ghost"
           size="sm"
           onClick={() => {
@@ -196,6 +218,7 @@ export default function MemoryGraphPage() {
             search={search}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            showRelations={showTriples}
           />
         </div>
 
@@ -292,6 +315,10 @@ export default function MemoryGraphPage() {
                   <span>shared tag</span>
                 </div>
                 <div className="flex items-center gap-2 text-[10px]">
+                  <span className="w-4 h-0.5 shrink-0" style={{ background: "rgba(52,199,123,0.45)" }} />
+                  <span>relation triple (predicate)</span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px]">
                   <span className="w-4 h-0.5 shrink-0" style={{ background: "rgba(167,139,250,0.5)" }} />
                   <span>root → entity</span>
                 </div>
@@ -315,7 +342,7 @@ export default function MemoryGraphPage() {
       {/* Bottom bar */}
       <div className="flex items-center gap-4 mt-4 text-[10px] text-muted-foreground">
         <span className="font-semibold uppercase tracking-wider">Model:</span>
-        <span>d3-force Barnes-Hut · root → entity → fact · 1000-node cap · OpenHuman-inspired</span>
+        <span>d3-force Barnes-Hut · root → entity → fact · relation triples · 1000-node cap · OpenHuman-inspired</span>
         <Button variant="ghost" size="sm" className="text-[10px] ml-auto h-6" asChild>
           <Link href="/memory">
             <Database className="size-3 mr-1" /> Browse Memory Hub

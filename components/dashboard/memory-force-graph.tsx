@@ -31,9 +31,10 @@ export interface GraphFact {
 }
 
 export interface GraphRel {
-  from: number;
-  to: number;
-  type: "shared_entity" | "shared_tag" | "high_trust_similarity";
+  from: number | string;
+  to: number | string;
+  type: "shared_entity" | "shared_tag" | "high_trust_similarity" | "relation";
+  predicate?: string;
 }
 
 interface MemoryForceGraphProps {
@@ -42,6 +43,7 @@ interface MemoryForceGraphProps {
   search: string;
   selectedId: number | null;
   onSelect: (id: number | null) => void;
+  showRelations?: boolean;
 }
 
 /* ── OpenHuman palette, frost-adapted ── */
@@ -78,10 +80,11 @@ interface SimNode extends SimulationNodeDatum {
 }
 
 interface SimLink extends SimulationLinkDatum<SimNode> {
-  kind: "root_entity" | "entity_fact" | "shared_tag";
+  kind: "root_entity" | "entity_fact" | "shared_tag" | "relation";
+  predicate?: string;
 }
 
-function buildGraph(facts: GraphFact[], rels: GraphRel[]) {
+function buildGraph(facts: GraphFact[], rels: GraphRel[], showRelations: boolean) {
   const nodes: SimNode[] = [];
   const links: SimLink[] = [];
   const rootId = "__root__";
@@ -139,14 +142,23 @@ function buildGraph(facts: GraphFact[], rels: GraphRel[]) {
 
   // Legacy explicit relations (kept for compatibility)
   rels.forEach(r => {
-    links.push({ source: String(r.from), target: String(r.to), kind: "shared_tag" });
+    if (r.type === "relation") {
+      if (!showRelations) return;
+      const s = typeof r.from === "string" ? (r.from.startsWith("e:") ? r.from : "e:" + r.from) : String(r.from);
+      const t = typeof r.to === "string" ? (r.to.startsWith("e:") ? r.to : "e:" + r.to) : String(r.to);
+      if (s === t) return;
+      if (!nodes.some(n => n.id === s) || !nodes.some(n => n.id === t)) return;
+      links.push({ source: s, target: t, kind: "relation", predicate: r.predicate });
+    } else {
+      links.push({ source: String(r.from), target: String(r.to), kind: "shared_tag" });
+    }
   });
 
   return { nodes, links };
 }
 
 export default function MemoryForceGraph({
-  facts, rels, search, selectedId, onSelect,
+  facts, rels, search, selectedId, onSelect, showRelations = true,
 }: MemoryForceGraphProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<any>(null);
@@ -192,7 +204,7 @@ export default function MemoryForceGraph({
     merge.append("feMergeNode").attr("in", "blur");
     merge.append("feMergeNode").attr("in", "SourceGraphic");
 
-    const { nodes, links } = buildGraph(facts, rels);
+    const { nodes, links } = buildGraph(facts, rels, showRelations);
 
     // Render links
     const linkSel = g.append("g").attr("class", "fn-links").selectAll("line")
@@ -200,10 +212,26 @@ export default function MemoryForceGraph({
       .attr("stroke", (l: SimLink) => {
         if (l.kind === "root_entity") return "rgba(167,139,250,0.35)";
         if (l.kind === "entity_fact") return "rgba(96,165,250,0.22)";
+        if (l.kind === "relation") return "rgba(52,199,123,0.45)";
         return "rgba(45,212,191,0.18)";
       })
-      .attr("stroke-width", (l: SimLink) => l.kind === "entity_fact" ? 1 : 0.6)
+      .attr("stroke-width", (l: SimLink) => l.kind === "relation" ? 1.2 : (l.kind === "entity_fact" ? 1 : 0.6))
       .attr("stroke-dasharray", (l: SimLink) => l.kind === "shared_tag" ? "2 3" : null);
+
+    // Relation predicate labels (shown when zoomed in)
+    const relLabels = g.append("g").attr("class", "fn-ellabels").selectAll("text")
+      .data(links.filter(l => l.kind === "relation")).join("text")
+      .attr("font-size", 8)
+      .attr("font-family", "ui-monospace, monospace")
+      .attr("fill", "rgba(52,199,123,0.9)")
+      .attr("text-anchor", "middle")
+      .attr("paint-order", "stroke")
+      .attr("stroke", "rgba(2,6,23,0.75)")
+      .attr("stroke-width", 2.5)
+      .attr("stroke-linejoin", "round")
+      .attr("opacity", 0)
+      .style("pointer-events", "none")
+      .text((l: SimLink) => (l.predicate || "").replace(/_/g, " "));
 
     // Render nodes
     const nodeSel = g.append("g").attr("class", "fn-nodes").selectAll("g")
@@ -276,6 +304,9 @@ export default function MemoryForceGraph({
         .attr("y1", d => (d.source as SimNode).y || 0)
         .attr("x2", d => (d.target as SimNode).x || 0)
         .attr("y2", d => (d.target as SimNode).y || 0);
+      relLabels
+        .attr("x", d => (((d.source as SimNode).x || 0) + ((d.target as SimNode).x || 0)) / 2)
+        .attr("y", d => (((d.source as SimNode).y || 0) + ((d.target as SimNode).y || 0)) / 2);
       nodeSel.attr("transform", d => `translate(${d.x || 0},${d.y || 0})`);
     });
 
@@ -299,6 +330,7 @@ export default function MemoryForceGraph({
       .scaleExtent([ZOOM_MIN, ZOOM_MAX])
       .on("zoom", (ev: any) => {
         g.attr("transform", ev.transform.toString());
+        relLabels.attr("opacity", ev.transform.k >= 1.1 ? 1 : 0);
       });
     zoomRef.current = zoomBehavior;
     svg.call(zoomBehavior);
@@ -362,7 +394,7 @@ export default function MemoryForceGraph({
       svgRef.current = null;
       gRef.current = null;
     };
-  }, [facts, rels]);
+  }, [facts, rels, showRelations]);
 
   // Re-apply highlight when search / selection changes (no re-layout)
   useEffect(() => {
