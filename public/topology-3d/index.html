@@ -153,12 +153,11 @@ body{font-family:var(--font-family);background:var(--bg-base);color:var(--color-
 
 <div class="legend" id="legendPanel">
   <h3>Service Types</h3>
-  <div class="legend-item"><span class="legend-dot" style="background:#f97316;color:#f97316"></span> Core Router</div>
-  <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;color:#3b82f6"></span> Dashboard/UI</div>
-  <div class="legend-item"><span class="legend-dot" style="background:#10b981;color:#10b981"></span> AI Agent</div>
-  <div class="legend-item"><span class="legend-dot" style="background:#8b5cf6;color:#8b5cf6"></span> MCP/Tool</div>
-  <div class="legend-item"><span class="legend-dot" style="background:#ec4899;color:#ec4899"></span> Infrastructure</div>
-  <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;color:#f59e0b"></span> Proxy/Gateway</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#f97316;color:#f97316"></span> ◆ Core Router</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;color:#3b82f6"></span> ■ Dashboard/UI</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#10b981;color:#10b981"></span> ▲ AI Agent</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#ec4899;color:#ec4899"></span> ⬢ Infrastructure</div>
+  <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;color:#f59e0b"></span> ▮ Proxy/Gateway</div>
 </div>
 
 <div class="tooltip-fixed" id="tooltip"></div>
@@ -180,7 +179,7 @@ setInterval(fetchServiceData, 15000);
 
 <script>
 // ============================================================
-//  ZES 3D WIREFLOW TOPOLOGY — v2  (wireflow + glow + smooth)
+//  ZES 3D WIREFLOW TOPOLOGY — v3  (workflow DAG + shapes + holo floor)
 //  Libs: local copies first, CDN fallback, then boot.
 // ============================================================
 function loadScript(src) {
@@ -197,26 +196,30 @@ window.initTopology = function(){
 'use strict';
 
 const SERVICES = [
-  {id:"r9",name:"9Router",port:20128,type:"core",color:0xf97316,size:1.8},
-  {id:"bitrouter",name:"BitRouter",port:4356,type:"proxy",color:0xf59e0b,size:1.6},
-  {id:"zes-dashboard",name:"ZES Dashboard",port:5051,type:"ui",color:0x3b82f6,size:1.5},
-  {id:"codex",name:"Codex UI",port:5900,type:"ui",color:0x3b82f6,size:1.4},
-  {id:"claude-proxy",name:"Claude Proxy",port:5905,type:"proxy",color:0xf59e0b,size:1.2},
+  {id:"r9",name:"9Router",port:20128,type:"core",color:0xf97316,size:2.0},
+  {id:"bitrouter",name:"BitRouter",port:4356,type:"proxy",color:0xf59e0b,size:1.8},
+  {id:"zes-dashboard",name:"ZES Dashboard",port:5051,type:"ui",color:0x3b82f6,size:1.6},
+  {id:"codex",name:"Codex UI",port:5900,type:"ui",color:0x3b82f6,size:1.5},
+  {id:"claude-proxy",name:"Claude Proxy",port:5905,type:"proxy",color:0xf59e0b,size:1.3},
   {id:"hermes-webui",name:"Hermes UI",port:9119,type:"ui",color:0x3b82f6,size:1.2},
-  {id:"hermes-gateway",name:"Hermes Gateway",port:0,type:"ai",color:0x10b981,size:1.2},
-  {id:"memory-hub",name:"Memory Hub",port:0,type:"ai",color:0x10b981,size:1.2},
-  {id:"zes-api",name:"ZES API",port:5002,type:"proxy",color:0xf59e0b,size:1.0},
-  {id:"vscode-server",name:"VS Code Server",port:8000,type:"ui",color:0x3b82f6,size:1.4},
+  {id:"hermes-gateway",name:"Hermes Gateway",port:0,type:"ai",color:0x10b981,size:1.5},
+  {id:"memory-hub",name:"Memory Hub",port:0,type:"ai",color:0x10b981,size:1.5},
+  {id:"zes-api",name:"ZES API",port:5002,type:"proxy",color:0xf59e0b,size:1.1},
+  {id:"vscode-server",name:"VS Code Server",port:8000,type:"ui",color:0x3b82f6,size:1.5},
   {id:"vscode-mobile",name:"VS Code Mobile",port:8001,type:"ui",color:0x3b82f6,size:1.2},
   {id:"ttyd",name:"Web Terminal",port:7173,type:"infra",color:0xec4899,size:1.0},
   {id:"chromium-cdp",name:"Chrome CDP",port:9222,type:"infra",color:0xec4899,size:1.0},
-  {id:"tor",name:"Tor Proxy",port:9050,type:"infra",color:0xec4899,size:0.8},
-  {id:"amux",name:"Amux",port:8822,type:"infra",color:0xec4899,size:0.8},
-  {id:"cloudflare",name:"Cloudflare",port:0,type:"infra",color:0xec4899,size:0.8},
-  {id:"zes-widget",name:"ZES Widget",port:8299,type:"ui",color:0x3b82f6,size:0.8},
+  {id:"tor",name:"Tor Proxy",port:9050,type:"infra",color:0xec4899,size:1.0},
+  {id:"amux",name:"Amux",port:8822,type:"infra",color:0xec4899,size:1.0},
+  {id:"cloudflare",name:"Cloudflare",port:0,type:"infra",color:0xec4899,size:1.1},
+  {id:"zes-widget",name:"ZES Widget",port:8299,type:"ui",color:0x3b82f6,size:0.9},
 ];
 
+// Workflow DAG: cloudflare (ingress) → 9Router (control) → BitRouter (data)
+//   → agents (Codex / Hermes / Claude) → outputs (Dashboard, VS Code, terminals)
+//   → shared Memory Hub + edge infra (Tor, Amux)
 const FLOWS = [
+  ["cloudflare","r9"],
   ["r9","bitrouter"],["r9","zes-dashboard"],["r9","hermes-webui"],
   ["r9","claude-proxy"],["r9","codex"],["r9","zes-api"],
   ["bitrouter","claude-proxy"],["bitrouter","codex"],["bitrouter","hermes-gateway"],
@@ -227,16 +230,25 @@ const FLOWS = [
   ["zes-api","zes-widget"],["r9","tor"]
 ];
 
-// 3D layout positions
+// Workflow-tier 3D layout (x = layer, y = height, z = depth)
 const LAYOUT = [
-  {x:0,y:2,z:0},{x:4,y:1,z:3},{x:-3,y:1,z:4},{x:5,y:-1,z:-2},{x:-4,y:2,z:-3},
-  {x:7,y:1,z:1},{x:6,y:-2,z:-4},{x:-6,y:0,z:2},{x:8,y:-1,z:-1},
-  {x:2,y:4,z:3},{x:-2,y:3,z:5},{x:3,y:-3,z:4},{x:-3,y:-2,z:6},
-  {x:9,y:2,z:0},{x:10,y:-1,z:2},{x:-7,y:3,z:-1},{x:-8,y:-1,z:-3},
-  {x:-9,y:-2,z:1},{x:7,y:3,z:-4},{x:-5,y:-3,z:-4},{x:8,y:-3,z:3},
-  {x:11,y:1,z:-1},{x:-10,y:0,z:-2},{x:5,y:4,z:-3},{x:-4,y:-3,z:-5},
-  {x:6,y:-4,z:0},{x:-7,y:2,z:4},
-  {x:12,y:0,z:0},{x:-11,y:-1,z:1},{x:4,y:-4,z:-2},{x:-12,y:1,z:0}
+  {x:-10,  y:0,    z:0},    // 0  r9             control plane
+  {x:-5.5, y:0,    z:0},    // 1  bitrouter      data plane
+  {x:5.5,  y:3.6,  z:0.5},  // 2  zes-dashboard
+  {x:-1,   y:1.4,  z:2.2},  // 3  codex
+  {x:-1,   y:-2.2, z:1.8},  // 4  claude-proxy
+  {x:-1,   y:-3.8, z:-1.5}, // 5  hermes-webui
+  {x:-1,   y:-0.4, z:-1.8}, // 6  hermes-gateway
+  {x:-1,   y:3.2,  z:-1},   // 7  memory-hub
+  {x:5.5,  y:-2.2, z:0.6},  // 8  zes-api
+  {x:5.5,  y:1.8,  z:2.2},  // 9  vscode-server
+  {x:5.5,  y:0.4,  z:3.6},  // 10 vscode-mobile
+  {x:5.5,  y:-3.6, z:-2.2}, // 11 ttyd
+  {x:5.5,  y:-0.8, z:-1.8}, // 12 chromium-cdp
+  {x:10,   y:0.6,  z:-1.5}, // 13 tor
+  {x:10,   y:-1.6, z:1.5},  // 14 amux
+  {x:-14,  y:0,    z:0},    // 15 cloudflare     ingress
+  {x:5.5,  y:-5,   z:2}     // 16 zes-widget
 ];
 
 // ---- INIT ----
@@ -246,7 +258,7 @@ scene.background = new THREE.Color(0x020617);
 scene.fog = new THREE.Fog(0x020617, 40, 80);
 
 const camera = new THREE.PerspectiveCamera(55, container.clientWidth/container.clientHeight, 0.1, 120);
-camera.position.set(8, 12, 22);
+camera.position.set(6, 14, 30);
 
 const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer.setSize(container.clientWidth, container.clientHeight);
@@ -258,9 +270,9 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.autoRotate = true;
 controls.autoRotateSpeed = 0.6;
-controls.minDistance = 6;
-controls.maxDistance = 55;
-controls.target.set(0, 1, 0);
+controls.minDistance = 4;
+controls.maxDistance = 70;
+controls.target.set(-2, 0.5, 0);
 
 // ---- LIGHTING ----
 const ambient = new THREE.AmbientLight(0x334466, 0.5);
@@ -319,33 +331,53 @@ const dustMat = new THREE.PointsMaterial({
 const dust = new THREE.Points(dustGeo, dustMat);
 scene.add(dust);
 
-// ---- GLOW RING FLOOR ----
-const ringGeo = new THREE.RingGeometry(8, 9, 64);
-const ringMat = new THREE.MeshBasicMaterial({
-  color: 0x1e293b, transparent: true, opacity: 0.15,
-  side: THREE.DoubleSide, depthWrite: false
-});
-const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-ringMesh.rotation.x = -Math.PI / 2;
-ringMesh.position.y = -5.5;
-scene.add(ringMesh);
+// ---- HOLO FLOOR ----
+const FLOOR_Y = -5.5;
 
-const ringGlowGeo = new THREE.RingGeometry(9.5, 10, 64);
+// Translucent glass disc under everything
+const floorDiscGeo = new THREE.CircleGeometry(22, 96);
+const floorDiscMat = new THREE.MeshStandardMaterial({
+  color: 0x0b1120, transparent: true, opacity: 0.55,
+  metalness: 0.6, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false
+});
+const floorDisc = new THREE.Mesh(floorDiscGeo, floorDiscMat);
+floorDisc.rotation.x = -Math.PI / 2;
+floorDisc.position.y = FLOOR_Y;
+scene.add(floorDisc);
+
+// Service grid on top of the disc
+const gridHelper = new THREE.GridHelper(44, 22, 0x3b82f6, 0x1e3a5f);
+gridHelper.material.transparent = true;
+gridHelper.material.opacity = 0.5;
+gridHelper.position.y = FLOOR_Y + 0.01;
+scene.add(gridHelper);
+
+// Concentric holographic rings
+const floorRings = [];
+[4, 8, 12, 16].forEach((r, i) => {
+  const geo = new THREE.RingGeometry(r - 0.06, r, 96);
+  const mat = new THREE.MeshBasicMaterial({
+    color: i % 2 === 0 ? 0x6366f1 : 0x06b6d4,
+    transparent: true, opacity: 0.10 - i * 0.015,
+    side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = FLOOR_Y + 0.02;
+  scene.add(mesh);
+  floorRings.push(mesh);
+});
+
+// Outer glow rim
+const ringGlowGeo = new THREE.RingGeometry(17.5, 18, 96);
 const ringGlowMat = new THREE.MeshBasicMaterial({
-  color: 0x6366f1, transparent: true, opacity: 0.04,
-  side: THREE.DoubleSide, depthWrite: false
+  color: 0x6366f1, transparent: true, opacity: 0.06,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
 });
 const ringGlowMesh = new THREE.Mesh(ringGlowGeo, ringGlowMat);
 ringGlowMesh.rotation.x = -Math.PI / 2;
-ringGlowMesh.position.y = -5.5;
+ringGlowMesh.position.y = FLOOR_Y + 0.02;
 scene.add(ringGlowMesh);
-
-// ---- SERVICE GRID (floor grid) ----
-const gridHelper = new THREE.GridHelper(40, 24, 0x1e293b, 0x1e293b);
-gridHelper.material.transparent = true;
-gridHelper.material.opacity = 0.3;
-gridHelper.position.y = -5.5;
-scene.add(gridHelper);
 
 // ---- BUILD NODES ----
 const sg = new THREE.Group();
@@ -353,12 +385,26 @@ scene.add(sg);
 
 const svcNodes = {};
 
+// Shape per service type so the graph reads like a workflow:
+//   core=diamond  proxy=column  ui=cube  ai=pyramid  infra=geodesic
+function shapeFor(s) {
+  const sz = s.size * 0.5;
+  switch (s.type) {
+    case "core":  return new THREE.OctahedronGeometry(sz * 1.05);
+    case "proxy": return new THREE.CylinderGeometry(sz * 0.72, sz * 0.82, sz * 1.5, 24);
+    case "ui":    return new THREE.BoxGeometry(sz * 1.5, sz * 1.5, sz * 1.5);
+    case "ai":    return new THREE.TetrahedronGeometry(sz * 1.15);
+    case "infra": return new THREE.DodecahedronGeometry(sz * 1.05);
+    default:      return new THREE.SphereGeometry(sz, 28, 28);
+  }
+}
+
 SERVICES.forEach((s, i) => {
   const p = LAYOUT[i] || {x:0, y:0, z:0};
   const pos = new THREE.Vector3(p.x, p.y, p.z);
 
-  // Core sphere with glow material
-  const sphereGeo = new THREE.SphereGeometry(s.size * 0.5, 28, 28);
+  // Core shape with glow material
+  const sphereGeo = shapeFor(s);
   const sphereMat = new THREE.MeshPhysicalMaterial({
     color: s.color,
     metalness: 0.2,
@@ -371,7 +417,7 @@ SERVICES.forEach((s, i) => {
   });
   const sphere = new THREE.Mesh(sphereGeo, sphereMat);
   sphere.position.copy(pos);
-  sphere.userData = {service: s};
+  sphere.userData = {service: s, pickable: true};
   sg.add(sphere);
 
   // Outer glow ring
@@ -419,7 +465,7 @@ SERVICES.forEach((s, i) => {
   // Connect line from node down to floor plane
   const lineGeo2 = new THREE.BufferGeometry().setFromPoints([
     pos.clone().add(new THREE.Vector3(0, -s.size*0.5, 0)),
-    new THREE.Vector3(pos.x, -5.5, pos.z)
+    new THREE.Vector3(pos.x, FLOOR_Y, pos.z)
   ]);
   const lineMat2 = new THREE.LineBasicMaterial({
     color: s.color,
@@ -491,9 +537,9 @@ FLOWS.forEach(([from, to]) => {
   const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
   const curvePts = curve.getPoints(32);
 
-  // Glow line (thicker, additive)
+  // Glow line (thicker, additive) — tinted by source node color
   const lineMat = new THREE.LineBasicMaterial({
-    color: 0x4488cc,
+    color: fn.svc.color,
     transparent: true,
     opacity: 0.35,
     blending: THREE.AdditiveBlending,
@@ -516,7 +562,7 @@ FLOWS.forEach(([from, to]) => {
 
   // === WIREFLOW PARTICLES ===
   // Each connection gets bright flowing particles with neon trails
-  const particleCount = 3;
+  const particleCount = 4;
   for (let pi = 0; pi < particleCount; pi++) {
     const size = 0.15 + Math.random() * 0.1;
     const pMat = new THREE.MeshBasicMaterial({
@@ -550,7 +596,7 @@ FLOWS.forEach(([from, to]) => {
       trail: trailParticles,
       curve,
       t: Math.random() + pi * (1 / particleCount),
-      speed: 0.2 + Math.random() * 0.15
+      speed: 0.25 + Math.random() * 0.18
     });
   }
 });
@@ -614,7 +660,7 @@ function onClick() {
 // ---- UPDATE RAYCASTER ON HOVER ----
 function updateHover() {
   raycaster.setFromCamera(mouse, camera);
-  const meshes = sg.children.filter(c => c.type === 'Mesh' && c.geometry.type === 'SphereGeometry' && c.userData.service);
+  const meshes = sg.children.filter(c => c.type === 'Mesh' && c.userData && c.userData.service && c.userData.pickable);
   const hits = raycaster.intersectObjects(meshes);
 
   if (hits.length > 0) {
@@ -700,7 +746,13 @@ function animate() {
   stars.rotation.y += dt * 0.005;
 
   // Ring glow pulse
-  ringGlowMesh.material.opacity = 0.03 + Math.sin(time * 0.4) * 0.015;
+  ringGlowMesh.material.opacity = 0.05 + Math.sin(time * 0.4) * 0.02;
+
+  // Holographic floor rings ripple outward
+  floorRings.forEach((m, idx) => {
+    const phase = time * 0.5 + idx * 0.6;
+    m.material.opacity = 0.05 + Math.sin(phase) * 0.04;
+  });
 
   // Hover
   updateHover();
