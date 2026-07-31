@@ -3,23 +3,23 @@
 import DashboardPageLayout from "@/components/dashboard/layout";
 import DashboardCard from "@/components/dashboard/card";
 import AtomIcon from "@/components/icons/atom";
-import { Router } from "lucide-react";
+import { KeyRound } from "lucide-react";
 
 export default function NineRouterPage() {
   return (
     <DashboardPageLayout
       header={{
-        title: "BitRouter",
-        description: "AI Gateway & LLM Router · :4356",
+        title: "9Router",
+        description: "Provider & API key management · :20128",
         icon: AtomIcon,
       }}
     >
       <DashboardCard
-        title="BitRouter Gateway"
-        description="LLM request routing & provider management (9Router retired)"
-        url="http://localhost:4356"
-        port={4356}
-        icon={Router}
+        title="9Router — AI Infrastructure Management"
+        description="Provider connections, API keys, proxy pools & usage tracking"
+        url="http://localhost:20128/dashboard"
+        port={20128}
+        icon={KeyRound}
         external
       />
     </DashboardPageLayout>

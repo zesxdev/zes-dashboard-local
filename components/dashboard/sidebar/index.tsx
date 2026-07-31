@@ -44,7 +44,7 @@ import BookTemplateIcon from "@/components/icons/template";
 import Image from "next/image";
 import { useIsV0 } from "@/lib/v0-context";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
-import { Sparkles, Target, DollarSign } from "lucide-react";
+import { Sparkles, Target, DollarSign, KeyRound } from "lucide-react";
 
 const STORAGE_KEY = "zes-dashboard-hidden-pages";
 
@@ -125,6 +125,7 @@ const data = {
         { title: "Hermes", url: "/hermes", icon: GearIcon, isActive: false } as NavItem,
         { title: "Hermes Chat", url: "/hermes-chat", icon: LayoutLeftIcon, isActive: false } as NavItem,
         { title: "BitRouter", url: "/bitrouter", icon: AtomIcon, isActive: false } as NavItem,
+        { title: "9Router", url: "/9router", icon: KeyRound, isActive: false } as NavItem,
         { title: "Teams", url: "/teams", icon: BracketsIcon, isActive: false } as NavItem,
         { title: "Codex Web", url: "/codex-web", icon: GearIcon, isActive: false } as NavItem,
       ],
