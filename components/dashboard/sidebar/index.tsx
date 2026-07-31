@@ -111,6 +111,7 @@ const data = {
         { title: "Wireflow", url: "/wireflow", icon: AtomIcon, isActive: false } as NavItem,
         { title: "Memory Hub", url: "/memory", icon: CuteRobotIcon, isActive: false } as NavItem,
         { title: "Topology", url: "/topology", icon: LayoutLeftIcon, isActive: false } as NavItem,
+        { title: "3D Topology", url: "/topology-3d", icon: AtomIcon, isActive: false } as NavItem,
         { title: "Processes", url: "/processes", icon: GearIcon, isActive: false } as NavItem,
         { title: "Network", url: "/network", icon: BracketsIcon, isActive: false } as NavItem,
         { title: "Workflows", url: "/workflows", icon: AtomIcon, isActive: false } as NavItem,
