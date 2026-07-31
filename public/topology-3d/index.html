@@ -371,7 +371,7 @@ const floorRings = [];
 // Outer glow rim
 const ringGlowGeo = new THREE.RingGeometry(17.5, 18, 96);
 const ringGlowMat = new THREE.MeshBasicMaterial({
-  color: 0x6366f1, transparent: true, opacity: 0.06,
+  color: 0x10b981, transparent: true, opacity: 0.06,
   side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
 });
 const ringGlowMesh = new THREE.Mesh(ringGlowGeo, ringGlowMat);
@@ -437,7 +437,7 @@ SERVICES.forEach((s, i) => {
   // Inner glow ring (pulses)
   const innerRingGeo = new THREE.TorusGeometry(s.size * 0.45, 0.015, 8, 32);
   const innerRingMat = new THREE.MeshBasicMaterial({
-    color: s.color,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.5,
     blending: THREE.AdditiveBlending,
@@ -452,7 +452,7 @@ SERVICES.forEach((s, i) => {
   // Glow aura (halo behind)
   const auraGeo = new THREE.SphereGeometry(s.size * 0.8, 16, 16);
   const auraMat = new THREE.MeshBasicMaterial({
-    color: s.color,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.06,
     blending: THREE.AdditiveBlending,
@@ -727,15 +727,15 @@ function animate() {
   // Animate node rings
   Object.values(svcNodes).forEach(n => {
     // Main ring rotation
-    n.ring.rotation.z += dt * 0.3;
-    n.innerRing.rotation.x += dt * 0.2;
-    n.innerRing.rotation.z += dt * 0.15;
+    n.ring.rotation.z += dt * 0.18;
+    n.innerRing.rotation.x += dt * 0.12;
+    n.innerRing.rotation.z += dt * 0.09;
 
     // Pulse aura opacity
-    n.aura.material.opacity = n.dead ? 0 : 0.05 + Math.sin(time * 0.5 + n.pos.x) * 0.025;
+    n.aura.material.opacity = n.dead ? 0 : 0.06 + Math.sin(time * 0.3 + n.pos.x) * 0.03;
 
     // Pulse node sphere
-    const pulse = 1 + Math.sin(time * 0.8 + n.pos.x * 0.5) * 0.015;
+    const pulse = 1 + Math.sin(time * 0.45 + n.pos.x * 0.5) * 0.015;
     if (n.sphere !== hoveredNode && !n.dead) {
       n.sphere.scale.set(pulse, pulse, pulse);
     }
@@ -746,12 +746,12 @@ function animate() {
   stars.rotation.y += dt * 0.005;
 
   // Ring glow pulse
-  ringGlowMesh.material.opacity = 0.05 + Math.sin(time * 0.4) * 0.02;
+  ringGlowMesh.material.opacity = 0.05 + Math.sin(time * 0.25) * 0.02;
 
   // Holographic floor rings ripple outward
   floorRings.forEach((m, idx) => {
-    const phase = time * 0.5 + idx * 0.6;
-    m.material.opacity = 0.05 + Math.sin(phase) * 0.04;
+    const phase = time * 0.3 + idx * 0.6;
+    m.material.opacity = 0.05 + Math.sin(phase) * 0.035;
   });
 
   // Hover
