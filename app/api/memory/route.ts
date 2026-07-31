@@ -36,6 +36,9 @@ export async function GET(req: NextRequest) {
       const mq = searchParams.get("q") || "";
       return NextResponse.json(run("memories", String(mlimit), String(moffset), mq));
 
+    case "entities":
+      return NextResponse.json(run("entities"));
+
     case "search":
       const query = searchParams.get("q") || "";
       return NextResponse.json(run("search", query));

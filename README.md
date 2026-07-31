@@ -42,7 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/ZESCODE/Zes-Orchestration-System/ma
 ## Features
 
 - **Frost Edition** — 4-color glassmorphic cards (blue/green/orange/red)
-- **63+ pages** — System, Laboratory, Showcase, Network, Memory Graph, etc.
+- **63+ pages** — System, Laboratory, Design Hub, Network, Memory Graph, etc.
+- **OpenHuman-style Memory Graph** — d3-force visualization of the shared memory hub (root/entity/fact nodes, frost palette, pan/zoom, search)
 - **Org Chart** — Company hierarchy visualization
 - **Infrastructure** — Wiring diagrams and topology maps
 - **CDP Diagnostics** — Browser debugging via Chrome DevTools Protocol
