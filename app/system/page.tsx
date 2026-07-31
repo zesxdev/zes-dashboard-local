@@ -41,7 +41,7 @@ export default function SystemPage() {
 
   const torOk = proxy?.tor.httpProxy;
   const exitIp = proxy?.tor.exitIp;
-  const modelId = trimModelName(proxy?.model?.full || "deepseek-v4-flash-free");
+  const modelId = trimModelName(proxy?.model?.full || "deepseek/deepseek-v4-flash");
 
   return (
     <DashboardPageLayout
@@ -109,7 +109,7 @@ export default function SystemPage() {
             <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Model</div>
             <div className="font-mono text-sm font-bold">{modelId}</div>
             <div className="text-[9px] text-muted-foreground mt-1 truncate" title={proxy?.model?.full}>
-              {proxy?.model?.full ?? "deepseek-v4-flash-free"}
+              {proxy?.model?.full ?? "deepseek/deepseek-v4-flash"}
             </div>
           </div>
 

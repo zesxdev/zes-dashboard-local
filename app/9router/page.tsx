@@ -1,25 +1,26 @@
 "use client";
 
-import React from "react";
 import DashboardPageLayout from "@/components/dashboard/layout";
-import ServiceCard from "@/components/dashboard/service-card";
-import RouterIcon from "@/components/icons/brackets";
+import DashboardCard from "@/components/dashboard/card";
+import AtomIcon from "@/components/icons/atom";
+import { Router } from "lucide-react";
 
-export default function NinerouterPage() {
+export default function NineRouterPage() {
   return (
     <DashboardPageLayout
       header={{
-        title: "9Router",
-        description: "API gateway & routing console · :20128",
-        icon: RouterIcon,
+        title: "BitRouter",
+        description: "AI Gateway & LLM Router · :4356",
+        icon: AtomIcon,
       }}
     >
-      <ServiceCard
-        url="http://localhost:20128/dashboard"
-        title="9Router AI Gateway"
-        description="AI model gateway. Routes requests to multiple LLM providers, handles rate limiting, fallbacks, and proxy management."
-        port={20128}
-        icon={RouterIcon}
+      <DashboardCard
+        title="BitRouter Gateway"
+        description="LLM request routing & provider management (9Router retired)"
+        url="http://localhost:4356"
+        port={4356}
+        icon={Router}
+        external
       />
     </DashboardPageLayout>
   );

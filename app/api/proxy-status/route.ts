@@ -65,7 +65,7 @@ export async function GET() {
     },
     model: {
       id: "deepseek-v4",
-      full: "deepseek-v4-flash-free",
+      full: "deepseek/deepseek-v4-flash",
     },
     proxyUrl: TOR_HTTP_PROXY,
   });
