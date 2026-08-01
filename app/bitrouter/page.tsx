@@ -12,13 +12,13 @@ export default function BitRouterPage() {
     <DashboardPageLayout
       header={{
         title: "BitRouter",
-        description: "AI Gateway & LLM Router · :4356",
+        description: "AI Gateway, LLM Router & Usage Tracking · :4356",
         icon: AtomIcon,
       }}
     >
       <ServiceCard
         title="BitRouter Gateway"
-        description="LLM request routing & provider management"
+        description="LLM request routing, policy tiers & usage tracking (data plane)"
         url={BITROUTER_URL}
         port={4356}
         icon={Router}

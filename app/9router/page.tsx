@@ -10,13 +10,13 @@ export default function NineRouterPage() {
     <DashboardPageLayout
       header={{
         title: "9Router",
-        description: "Provider & API key management · :20128",
+        description: "Provider & API key management · control plane · :20128",
         icon: AtomIcon,
       }}
     >
       <ServiceCard
-        title="9Router — AI Infrastructure Management"
-        description="Provider connections, API keys, proxy pools & usage tracking"
+        title="9Router — Provider Control Plane"
+        description="Provider connections, API keys & proxy pools (usage tracking moved to BitRouter)"
         url="http://localhost:20128/dashboard"
         port={20128}
         icon={KeyRound}
