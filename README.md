@@ -27,8 +27,8 @@ cd ~/Zes-Dashboard
 npm install -g pnpm
 pnpm install
 pnpm build
-sv start zes-dashboard-next
-# → http://127.0.0.1:7070
+sv start zes-dashboard
+# → http://127.0.0.1:5051 (current frost build lives at ~/Documents/Codex/2026-07-27/zes-dashboard-frost)
 ```
 
 ### Option 3: Via ZES System Installer
