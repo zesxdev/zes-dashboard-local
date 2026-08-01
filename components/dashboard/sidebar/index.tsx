@@ -45,7 +45,7 @@ import BookTemplateIcon from "@/components/icons/template";
 import Image from "next/image";
 import { useIsV0 } from "@/lib/v0-context";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
-import { Sparkles, Target, DollarSign, KeyRound, Hammer } from "lucide-react";
+import { Sparkles, Target, DollarSign, KeyRound, Hammer, Gauge } from "lucide-react";
 import CityIcon from "@/components/icons/city";
 
 const STORAGE_KEY = "zes-dashboard-hidden-pages";
@@ -107,6 +107,7 @@ const data = {
         { title: "Webhooks", url: "/webhooks", icon: GitBranchIcon, isActive: false } as NavItem,
         { title: "Cloud Sync", url: "/cloud", icon: CloudIcon, isActive: false } as NavItem,
         { title: "Activity", url: "/activity", icon: ActivityIcon, isActive: false } as NavItem,
+        { title: "Usage", url: "/usage", icon: Gauge, isActive: false } as NavItem,
         { title: "Scheduler", url: "/scheduler", icon: CalendarIcon, isActive: false } as NavItem,
         { title: "Templates", url: "/templates", icon: BookTemplateIcon, isActive: false } as NavItem,
         { title: "Terminal", url: "/terminal", icon: TerminalIcon, isActive: false } as NavItem,
