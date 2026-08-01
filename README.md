@@ -1,8 +1,8 @@
 # ZES Dashboard — Frost Edition
 
 **URL:** https://zes-dashboard.vercel.app (Production)  
-**Local:** http://127.0.0.1:7070  
-**Stack:** Next.js 16.2.11 · Turbopack · pnpm · Tailwind CSS  
+**Local:** http://127.0.0.1:5051 (runsv: `zes-dashboard`)  
+**Stack:** Next.js 15.5.18 · three 0.185.1 · Tailwind CSS  
 
 ZES Dashboard is a glassmorphic monitoring dashboard for the ZES Orchestration System. Uses the **Frost Edition** 4-color design system (blue=default, green=running, orange=warning, red=error).
 
@@ -42,7 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/ZESCODE/Zes-Orchestration-System/ma
 ## Features
 
 - **Frost Edition** — 4-color glassmorphic cards (blue/green/orange/red)
-- **63+ pages** — System, Laboratory, Design Hub, Network, Memory Graph, etc.
+- **49 pages** — System, Laboratory, Design Hub, Network, Memory Graph, etc.
+- **Mindwalk** — 3D city replay of Codex + Claude session traces (`/mindwalk`, APIs under `/api/mindwalk/*`)
 - **OpenHuman-style Memory Graph** — d3-force visualization of the shared memory hub (root/entity/fact nodes, frost palette, pan/zoom, search)
 - **Org Chart** — Company hierarchy visualization
 - **Infrastructure** — Wiring diagrams and topology maps
@@ -58,8 +59,8 @@ curl -fsSL https://raw.githubusercontent.com/ZESCODE/Zes-Orchestration-System/ma
 │         ↕ git push           │
 │   ZESCODE/Zes-Dashboard     │
 │         ↕ git pull           │
-│   Local Termux :7070         │
-│   (sv: zes-dashboard-next)   │
+│   Local Termux :5051         │
+│   (sv: zes-dashboard)        │
 └─────────────────────────────┘
 ```
 
