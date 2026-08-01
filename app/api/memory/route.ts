@@ -36,6 +36,12 @@ export async function GET(req: NextRequest) {
       const mq = searchParams.get("q") || "";
       return NextResponse.json(run("memories", String(mlimit), String(moffset), mq));
 
+    case "company-facts":
+      const companyId = searchParams.get("company") || "";
+      if (!companyId) return NextResponse.json({ error: "company query parameter required" }, { status: 400 });
+      const climit = searchParams.get("limit") || "20";
+      return NextResponse.json(run("company_facts", companyId, String(climit)));
+
     case "entities":
       return NextResponse.json(run("entities"));
 

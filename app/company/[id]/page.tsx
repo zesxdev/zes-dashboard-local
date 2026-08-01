@@ -7,9 +7,11 @@ import DashboardCard from "@/components/dashboard/card";
 import { GlassStatCard } from "@/components/dashboard/glass-stat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   Users, DollarSign, Target, AlertTriangle, ArrowLeft, FileText, GitBranch,
+  BrainCircuit, Plus, BookOpen,
 } from "lucide-react";
 import BuildingIcon from "@/components/icons/building";
 import Link from "next/link";
@@ -25,6 +27,13 @@ interface CompanyDetail {
   status: string; monthlyBudgetCents: number; spentMonthCents: number;
   agents: Agent[]; isPrimary?: boolean;
   goals?: { name: string; status: string; progress?: number }[];
+}
+
+interface KnowledgeFact {
+  content: string;
+  tags: string[];
+  source: string;
+  updated_at: number;
 }
 
 function formatCents(cents: number): string {
@@ -90,6 +99,9 @@ export default function CompanyDetailPage() {
   const [company, setCompany] = useState<CompanyDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [knowledge, setKnowledge] = useState<KnowledgeFact[]>([]);
+  const [knowledgeInput, setKnowledgeInput] = useState("");
+  const [knowledgeSaving, setKnowledgeSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -110,6 +122,43 @@ export default function CompanyDetailPage() {
     const iv = setInterval(fetchData, 15000);
     return () => clearInterval(iv);
   }, [fetchData]);
+
+  const fetchKnowledge = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/memory?path=company-facts&company=${encodeURIComponent(companyId)}&limit=30`);
+      if (res.ok) {
+        const data = await res.json();
+        setKnowledge(data.facts || []);
+      }
+    } catch { /* keep stale */ }
+  }, [companyId]);
+
+  useEffect(() => { fetchKnowledge(); }, [fetchKnowledge]);
+
+  const addKnowledge = async () => {
+    const content = knowledgeInput.trim();
+    if (!content) return;
+    setKnowledgeSaving(true);
+    try {
+      await fetch("/api/memory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "insert",
+          type: "fact",
+          scope: "global",
+          priority: "medium",
+          content,
+          tags: `company:${companyId},knowledge`,
+          source: "dashboard",
+        }),
+      });
+      setKnowledgeInput("");
+      fetchKnowledge();
+    } finally {
+      setKnowledgeSaving(false);
+    }
+  };
 
   const budgetUtil = company ? (company.spentMonthCents / company.monthlyBudgetCents) * 100 : 0;
 
@@ -218,7 +267,12 @@ export default function CompanyDetailPage() {
                           <td className="py-2.5 px-2">
                             <div className="flex items-center gap-2">
                               <span className={cn("size-2 rounded-full", statusDot(agent.status))} />
-                              <span className="font-medium">{agent.name}</span>
+                              <Link
+                                href={`/company/${companyId}/agent/${encodeURIComponent(agent.id || agent.name)}`}
+                                className="font-medium hover:text-primary hover:underline"
+                              >
+                                {agent.name}
+                              </Link>
                             </div>
                           </td>
                           <td className="py-2.5 px-2">
@@ -265,7 +319,12 @@ export default function CompanyDetailPage() {
                     <div key={agent.id} className="bg-accent/15 rounded-lg p-3">
                       <div className="flex items-center gap-2 mb-1.5">
                         <span className={cn("size-1.5 rounded-full", statusDot(agent.status))} />
-                        <span className="text-xs font-medium">{agent.name}</span>
+                        <Link
+                          href={`/company/${companyId}/agent/${encodeURIComponent(agent.id || agent.name)}`}
+                          className="text-xs font-medium hover:text-primary hover:underline"
+                        >
+                          {agent.name}
+                        </Link>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {(agent.capabilities || []).map((cap) => (
@@ -315,6 +374,50 @@ export default function CompanyDetailPage() {
               </div>
             </DashboardCard>
           </div>
+
+          {/* Shared Knowledge — company-scoped memory hub facts */}
+          <DashboardCard
+            title="SHARED KNOWLEDGE"
+            addon={<Badge variant="outline" className="text-[9px]">{knowledge.length} facts · Memory Hub</Badge>}
+            frost="green"
+            className="mt-6"
+          >
+            <div className="flex gap-2 mb-3">
+              <Input
+                value={knowledgeInput}
+                onChange={e => setKnowledgeInput(e.target.value)}
+                placeholder="Add a fact about this company (syncs to Codex · Hermes · Claude)..."
+                className="text-sm h-9 flex-1"
+                onKeyDown={e => e.key === "Enter" && addKnowledge()}
+              />
+              <Button size="sm" className="text-xs h-9" onClick={addKnowledge} disabled={knowledgeSaving}>
+                <Plus className="size-3.5 mr-1" /> Add
+              </Button>
+            </div>
+            {knowledge.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                No company facts yet — add the first one above.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+                {knowledge.map((k, i) => (
+                  <div key={i} className="glass rounded-lg px-3 py-2">
+                    <div className="flex items-start gap-2">
+                      <BookOpen className="size-3 text-emerald-400 shrink-0 mt-0.5" />
+                      <p className="text-xs leading-relaxed">{k.content}</p>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1 text-[9px] text-muted-foreground">
+                      <span className="font-mono">{k.source}</span>
+                      {k.tags.filter(t => t !== `company:${companyId}` && t !== "knowledge").map(t => (
+                        <Badge key={t} variant="outline" className="text-[8px]">#{t}</Badge>
+                      ))}
+                      <span className="ml-auto">{new Date(k.updated_at * 1000).toLocaleString()}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </DashboardCard>
         </>
       ) : (
         <div className="flex flex-col items-center py-20 gap-3">

@@ -9,10 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
+import {
   ChevronRight, Plus, User, Bot, MessageSquare, CheckCircle2,
   XCircle, ArrowLeft, ArrowRight, RefreshCw, Clock, ThumbsUp,
   ThumbsDown, MessageCircle, FileText, GitBranch, Shield,
-  AlertTriangle, Sparkles, Send,
+  AlertTriangle, Sparkles, Send, ListChecks, Check, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -39,6 +42,15 @@ interface PipelineItem {
   feedback_count: number;
   task_ids: number[];
   awaiting_decision?: boolean;
+  questions?: Question[];
+}
+
+interface Question {
+  id: string;
+  type: "boolean" | "choice" | "free-response";
+  prompt: string;
+  options?: { label: string }[] | null;
+  multi?: boolean | null;
 }
 
 interface Feedback {
@@ -143,6 +155,10 @@ export default function CompanyPipelinePage() {
   const [feedbackDecision, setFeedbackDecision] = useState<"approve" | "reject" | "comment">("comment");
   // Agency-style decision flow (approve/defer/reject with optional note)
   const [attentionComments, setAttentionComments] = useState<Record<number, string>>({});
+  // Typed decision questions dialog
+  const [questionItem, setQuestionItem] = useState<number | null>(null);
+  const [draftAnswers, setDraftAnswers] = useState<Record<string, any>>({});
+  const [qBuilder, setQBuilder] = useState({ type: "boolean" as Question["type"], prompt: "", options: "", multi: false });
 
   // Setup form
   const [setupAgents, setSetupAgents] = useState([
@@ -225,6 +241,57 @@ export default function CompanyPipelinePage() {
       delete next[itemId];
       return next;
     });
+    fetchData();
+  };
+
+  const handleSaveQuestions = async (itemId: number) => {
+    const item = items.find(i => i.id === itemId);
+    const existing = item?.questions || [];
+    const prompt = qBuilder.prompt.trim();
+    if (!prompt) return;
+    const next = [...existing];
+    next.push({
+      id: `q${next.length + 1}`,
+      type: qBuilder.type,
+      prompt,
+      options: qBuilder.type === "choice"
+        ? qBuilder.options.split(",").map(s => ({ label: s.trim() })).filter(o => o.label)
+        : null,
+      multi: qBuilder.type === "choice" ? qBuilder.multi : null,
+    });
+    await fetch("/api/company/pipeline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "questions", company: companyId, item_id: itemId, questions: next }),
+    });
+    setQBuilder({ type: "boolean", prompt: "", options: "", multi: false });
+    fetchData();
+  };
+
+  const handleDecideWithAnswers = async (itemId: number, decision: "approve" | "defer" | "reject") => {
+    const item = items.find(i => i.id === itemId);
+    const questions = item?.questions || [];
+    const missing = questions.filter(q => !(q.id in draftAnswers) && q.type !== "free-response");
+    if (missing.length > 0 && decision !== "defer") {
+      alert(`Please answer: ${missing.map(q => q.prompt).join(", ")}`);
+      return;
+    }
+    const answers: Record<string, any> = {};
+    for (const q of questions) {
+      if (q.id in draftAnswers) answers[q.id] = draftAnswers[q.id];
+    }
+    await fetch("/api/company/pipeline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "decide", company: companyId, item_id: itemId, decision,
+        comment: attentionComments[itemId] || "",
+        answers,
+      }),
+    });
+    setQuestionItem(null);
+    setDraftAnswers({});
+    setAttentionComments(prev => { const n = { ...prev }; delete n[itemId]; return n; });
     fetchData();
   };
 
@@ -423,6 +490,15 @@ export default function CompanyPipelinePage() {
 
                           {/* Stage-specific actions */}
                           <div className="flex gap-1 mt-2 pt-2 border-t border-border/20">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-[9px] h-6 px-1.5"
+                              title="Questions & decision"
+                              onClick={() => { setQuestionItem(item.id); setDraftAnswers({}); }}
+                            >
+                              <ListChecks className="size-3" />
+                            </Button>
                             {stage.id === "review" && (
                               <Button
                                 size="sm"
@@ -679,6 +755,178 @@ export default function CompanyPipelinePage() {
           </Link>
         </Button>
       </div>
+
+      {/* Typed decision questions dialog */}
+      {questionItem !== null && (() => {
+        const qItem = items.find(i => i.id === questionItem);
+        if (!qItem) return null;
+        const qs = qItem.questions || [];
+        const canDecide = !!qItem.awaiting_decision || qItem.stage === "review";
+        return (
+          <Dialog open={questionItem !== null} onOpenChange={(open) => { if (!open) { setQuestionItem(null); setDraftAnswers({}); } }}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="text-sm">
+                  #{qItem.id} {qItem.title}
+                </DialogTitle>
+              </DialogHeader>
+
+              <div className="flex flex-col gap-3">
+                {/* Existing questions + answers (or builder) */}
+                {qs.map(q => (
+                  <div key={q.id} className="glass rounded-xl p-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs font-semibold">{q.prompt}</span>
+                      <Badge variant="outline" className="text-[8px]">{q.type}</Badge>
+                    </div>
+
+                    {canDecide ? (
+                      <>
+                        {q.type === "boolean" && (
+                          <div className="flex gap-2">
+                            {[true, false].map(v => (
+                              <Button
+                                key={String(v)}
+                                size="sm"
+                                variant={draftAnswers[q.id] === v ? "default" : "outline"}
+                                className={cn("text-xs flex-1 h-8", draftAnswers[q.id] === v && (v ? "text-emerald-400" : "text-red-400"))}
+                                onClick={() => setDraftAnswers(prev => ({ ...prev, [q.id]: v }))}
+                              >
+                                {v ? <Check className="size-3 mr-1" /> : <X className="size-3 mr-1" />}
+                                {v ? "Yes" : "No"}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
+                        {q.type === "choice" && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {(q.options || []).map(opt => {
+                              const active = q.multi
+                                ? (draftAnswers[q.id] || []).includes(opt.label)
+                                : draftAnswers[q.id] === opt.label;
+                              return (
+                                <Button
+                                  key={opt.label}
+                                  size="sm"
+                                  variant={active ? "default" : "outline"}
+                                  className="text-[11px] h-7"
+                                  onClick={() => {
+                                    if (q.multi) {
+                                      const cur: string[] = draftAnswers[q.id] || [];
+                                      setDraftAnswers(prev => ({
+                                        ...prev,
+                                        [q.id]: cur.includes(opt.label) ? cur.filter(l => l !== opt.label) : [...cur, opt.label],
+                                      }));
+                                    } else {
+                                      setDraftAnswers(prev => ({ ...prev, [q.id]: opt.label }));
+                                    }
+                                  }}
+                                >
+                                  {opt.label}
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {q.type === "free-response" && (
+                          <Textarea
+                            value={draftAnswers[q.id] || ""}
+                            onChange={e => setDraftAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
+                            placeholder="Your answer..."
+                            className="text-xs h-16"
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-[10px] text-muted-foreground">
+                        {q.type === "boolean" ? "Yes / No" :
+                         q.type === "choice" ? (q.options || []).map(o => o.label).join(" · ") :
+                         "Free text"}
+                      </p>
+                    )}
+                  </div>
+                ))}
+
+                {qs.length === 0 && (
+                  <p className="text-[10px] text-muted-foreground">
+                    No questions yet{canDecide ? " — this item is awaiting your decision" : ""}.
+                  </p>
+                )}
+
+                {/* Add question builder (hidden while deciding) */}
+                {!canDecide && (
+                  <div className="rounded-xl border border-border/30 bg-accent/5 p-3 space-y-2">
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Add Question</p>
+                    <div className="flex gap-1.5">
+                      {(["boolean", "choice", "free-response"] as const).map(t => (
+                        <Button
+                          key={t}
+                          size="sm"
+                          variant={qBuilder.type === t ? "default" : "outline"}
+                          className="text-[10px] h-7 flex-1"
+                          onClick={() => setQBuilder(prev => ({ ...prev, type: t }))}
+                        >
+                          {t === "boolean" ? "Yes/No" : t === "choice" ? "Choice" : "Free text"}
+                        </Button>
+                      ))}
+                    </div>
+                    <Input
+                      value={qBuilder.prompt}
+                      onChange={e => setQBuilder(prev => ({ ...prev, prompt: e.target.value }))}
+                      placeholder="Question prompt (e.g., Is QA green?)"
+                      className="text-xs h-8"
+                    />
+                    {qBuilder.type === "choice" && (
+                      <>
+                        <Input
+                          value={qBuilder.options}
+                          onChange={e => setQBuilder(prev => ({ ...prev, options: e.target.value }))}
+                          placeholder="Options, comma separated (e.g., Patch, Minor, Major)"
+                          className="text-xs h-8"
+                        />
+                        <label className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={qBuilder.multi}
+                            onChange={e => setQBuilder(prev => ({ ...prev, multi: e.target.checked }))}
+                          />
+                          Multi-select
+                        </label>
+                      </>
+                    )}
+                    <Button size="sm" className="text-xs h-8 w-full" onClick={() => handleSaveQuestions(questionItem)}>
+                      <Plus className="size-3 mr-1" /> Add Question
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {canDecide && (
+                <DialogFooter className="flex gap-1.5 sm:justify-end">
+                  {(["approve", "defer", "reject"] as const).map(d => (
+                    <Button
+                      key={d}
+                      size="sm"
+                      className={cn(
+                        "text-xs flex-1 sm:flex-none",
+                        d === "approve" ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400" :
+                        d === "defer" ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-400" :
+                        "bg-rose-500/20 hover:bg-rose-500/30 text-rose-400"
+                      )}
+                      onClick={() => handleDecideWithAnswers(questionItem, d)}
+                    >
+                      {d === "approve" ? <ThumbsUp className="size-3 mr-1" /> :
+                       d === "defer" ? <Clock className="size-3 mr-1" /> :
+                       <ThumbsDown className="size-3 mr-1" />}
+                      {d === "approve" ? "Approve" : d === "defer" ? "Defer" : "Reject"}
+                    </Button>
+                  ))}
+                </DialogFooter>
+              )}
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
     </DashboardPageLayout>
   );
 }

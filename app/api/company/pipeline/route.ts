@@ -77,14 +77,23 @@ export async function POST(req: NextRequest) {
       }
 
       case "decide": {
-        const { item_id, decision, comment } = params;
+        const { item_id, decision, comment, answers } = params;
         if (!item_id || !decision) {
           return NextResponse.json({ error: "item_id and decision required" }, { status: 400 });
         }
         if (!["approve", "defer", "reject"].includes(decision)) {
           return NextResponse.json({ error: "decision must be approve, defer, or reject" }, { status: 400 });
         }
-        return NextResponse.json(runJson("decide", company, String(item_id), decision, comment || ""));
+        const answersArg = answers && typeof answers === "object" ? JSON.stringify(answers) : "";
+        return NextResponse.json(runJson("decide", company, String(item_id), decision, comment || "", answersArg));
+      }
+
+      case "questions": {
+        const { item_id, questions } = params;
+        if (!item_id || !questions || !Array.isArray(questions)) {
+          return NextResponse.json({ error: "item_id and questions array required" }, { status: 400 });
+        }
+        return NextResponse.json(runJson("questions", company, String(item_id), JSON.stringify(questions)));
       }
 
       case "update_roster": {
