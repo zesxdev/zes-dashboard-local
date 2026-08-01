@@ -97,7 +97,7 @@ export default function AppBuilderPage() {
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {tools.map((t) => (
-              <div key={t.name} className="flex items-center gap-2 rounded-lg px-3 py-2 ring-1 ring-line bg-background/50">
+              <div key={t.name} className="glass flex items-center gap-2 rounded-lg px-3 py-2">
                 <span className={cn("size-2 rounded-full shrink-0", t.ok ? "bg-emerald-400" : "bg-red-400")} />
                 <span className="text-sm font-medium">{t.name}</span>
                 <span className="ml-auto text-xs text-muted-foreground truncate max-w-40">{t.version}</span>
@@ -112,7 +112,7 @@ export default function AppBuilderPage() {
               <p className="text-sm text-muted-foreground">No ApkBuilder projects found under $HOME. A project is a dir with a project.yml.</p>
             )}
             {projects.map((p) => (
-              <div key={p.path} className="flex flex-col gap-2 rounded-xl p-3 ring-1 ring-line bg-background/50">
+              <div key={p.path} className="glass flex flex-col gap-2 rounded-xl p-3">
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-sm">{p.name}</span>
                   <Badge variant="outline" className="text-[10px]">API {p.sdk}</Badge>
