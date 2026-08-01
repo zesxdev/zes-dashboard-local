@@ -45,6 +45,7 @@ import Image from "next/image";
 import { useIsV0 } from "@/lib/v0-context";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 import { Sparkles, Target, DollarSign, KeyRound, Hammer } from "lucide-react";
+import CityIcon from "@/components/icons/city";
 
 const STORAGE_KEY = "zes-dashboard-hidden-pages";
 
@@ -113,6 +114,7 @@ const data = {
         { title: "Memory Hub", url: "/memory", icon: CuteRobotIcon, isActive: false } as NavItem,
         { title: "Topology", url: "/topology", icon: LayoutLeftIcon, isActive: false } as NavItem,
         { title: "3D Topology", url: "/topology-3d", icon: AtomIcon, isActive: false } as NavItem,
+        { title: "Mindwalk", url: "/mindwalk", icon: CityIcon, isActive: false } as NavItem,
         { title: "Processes", url: "/processes", icon: GearIcon, isActive: false } as NavItem,
         { title: "Network", url: "/network", icon: BracketsIcon, isActive: false } as NavItem,
         { title: "Workflows", url: "/workflows", icon: AtomIcon, isActive: false } as NavItem,
