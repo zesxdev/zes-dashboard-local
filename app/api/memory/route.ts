@@ -46,6 +46,11 @@ export async function GET(req: NextRequest) {
       const query = searchParams.get("q") || "";
       return NextResponse.json(run("search", query));
 
+    case "vector-search":
+      const vq = searchParams.get("q") || "";
+      const vlimit = searchParams.get("limit") || "20";
+      return NextResponse.json(run("vector_search", vq, vlimit));
+
     default:
       return NextResponse.json({ error: "unknown path" }, { status: 400 });
   }

@@ -30,7 +30,7 @@ interface Fact {
 }
 
 interface Memory {
-  id: number;
+  id: number | string;
   type: string;
   scope: string;
   priority: string;
@@ -38,6 +38,8 @@ interface Memory {
   tags: string[];
   source: string;
   created_at: string;
+  score?: number;
+  vector_model?: string;
 }
 
 interface Entity {
@@ -78,6 +80,7 @@ export default function MemoryHubPage() {
   const [memories, setMemories] = useState<Memory[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [query, setQuery] = useState("");
+  const [semantic, setSemantic] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState("trust_desc");
   const [selectedFact, setSelectedFact] = useState<Fact | null>(null);
@@ -101,11 +104,12 @@ export default function MemoryHubPage() {
     }
   }, []);
 
-  const fetchMemories = useCallback(async (q = "") => {
-    const res = await fetch(`/api/memory?path=memories&limit=50&offset=0&q=${encodeURIComponent(q)}`);
+  const fetchMemories = useCallback(async (q = "", useSemantic = false) => {
+    const path = useSemantic && q ? "vector-search" : "memories";
+    const res = await fetch(`/api/memory?path=${path}&limit=50&offset=0&q=${encodeURIComponent(q)}`);
     if (res.ok) {
       const d = await res.json();
-      setMemories(d.memories || []);
+      setMemories(Array.isArray(d) ? d : d.memories || []);
     }
   }, []);
 
@@ -130,7 +134,7 @@ export default function MemoryHubPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (activeTab === "facts") fetchFacts(query, sort);
-    else if (activeTab === "memories") fetchMemories(query);
+    else if (activeTab === "memories") fetchMemories(query, semantic);
   };
 
   const handleInsert = async () => {
@@ -214,6 +218,17 @@ export default function MemoryHubPage() {
             + NEW
           </button>
         <form onSubmit={handleSearch} className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setSemantic(!semantic)}
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] border transition-colors ${
+              semantic ? "bg-purple-500/20 border-purple-500/40 text-purple-300" : "border-border/40 text-muted-foreground hover:text-foreground"
+            }`}
+            title="Semantic (vector) search"
+          >
+            <Sparkles className="size-3" />
+            SEMANTIC
+          </button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
@@ -468,6 +483,11 @@ function MemoryCard({ memory }: { memory: Memory }) {
           </Badge>
           {memory.priority && (
             <Badge variant="secondary" className="text-[9px]">{memory.priority}</Badge>
+          )}
+          {memory.score !== undefined && (
+            <Badge variant="outline" className="text-[9px] font-mono text-purple-300 border-purple-500/30">
+              ✦ {memory.score.toFixed(3)}
+            </Badge>
           )}
           {memory.tags.slice(0, 3).map(t => (
             <Badge key={t} variant="secondary" className="text-[9px]">#{t}</Badge>
