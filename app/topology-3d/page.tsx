@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 
 export default function Topology3DPage() {
   return (
-    <div className="fixed inset-0 z-40 bg-[#020617]" style={{ top: "var(--header-mobile, 0px)", height: "calc(100vh - var(--header-mobile, 0px))" }}>
+    <div className="fixed inset-0 z-40 bg-[#020617]" style={{ top: "var(--header-mobile, 0px)", height: "calc(100vh - var(--header-mobile, 0px) - var(--bottom-nav-h, 0px))" }}>
       <iframe
         src="/topology-3d/index.html"
         title="ZES 3D Topology"

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -170,12 +171,12 @@ function NewCompanyDialog({ onClose, onCreated }: { onClose: () => void; onCreat
       const data = await res.json();
       if (data.companyId) {
         onCreated(data.companyId);
-        onClose();
       }
     } catch (e) {
       console.error("Failed to create company", e);
     } finally {
       setCreating(false);
+      onClose();
     }
   };
 
@@ -463,10 +464,13 @@ export function DashboardSidebar({
 
       {/* New Company Dialog */}
       {showNewCompany && (
-        <NewCompanyDialog
-          onClose={() => setShowNewCompany(false)}
-          onCreated={handleCompanyCreated}
-        />
+        createPortal(
+          <NewCompanyDialog
+            onClose={() => setShowNewCompany(false)}
+            onCreated={handleCompanyCreated}
+          />,
+          document.body
+        )
       )}
     </>
   );

@@ -661,7 +661,7 @@ export default function WiringDiagram() {
       </div>
 
       {/* Status Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-border/50 bg-background/85 backdrop-blur px-3 py-2 sm:px-5 sm:py-3">
+      <footer className="fixed left-0 right-0 z-20 border-t border-border/50 bg-background/85 backdrop-blur px-3 py-2 sm:px-5 sm:py-3" style={{ bottom: "var(--bottom-nav-h, 0px)" }}>
         <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
           {/* Left: stats */}
           <div className="flex items-center gap-3 text-muted-foreground">

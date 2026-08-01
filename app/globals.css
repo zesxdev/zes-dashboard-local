@@ -467,6 +467,14 @@ html.dark,
 :root:not(.dark) .glass-frost-blue:hover { background: linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(37,99,235,0.12) 100%); border-color: rgba(59,130,246,0.42); box-shadow: 0 8px 40px rgba(59,130,246,0.18), 0 1px 0 rgba(255,255,255,0.8) inset; }
 
 /* ── Mobile Bottom Nav Safe Area ── */
+:root {
+  --bottom-nav-h: 0px;
+}
+@media (max-width: 1023.98px) {
+  :root {
+    --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

@@ -68,7 +68,7 @@ export default function RootLayout({
               <div className="hidden lg:block col-span-2 sticky top-0 h-screen">
                 <DashboardSidebar />
               </div>
-              <div className="col-span-1 lg:col-span-7 pb-14 lg:pb-0">
+              <div className="col-span-1 lg:col-span-7 pb-[var(--bottom-nav-h)] lg:pb-0">
                 {children}
               </div>
               <div className="col-span-3 hidden lg:block">

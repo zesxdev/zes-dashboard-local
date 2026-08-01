@@ -138,7 +138,7 @@ export default function MindwalkPage() {
   return (
     <div
       className="fixed inset-0 z-40 bg-[#020617] overflow-hidden"
-      style={{ top: "var(--header-mobile, 0px)", height: "calc(100vh - var(--header-mobile, 0px))" }}
+      style={{ top: "var(--header-mobile, 0px)", height: "calc(100vh - var(--header-mobile, 0px) - var(--bottom-nav-h, 0px))" }}
     >
       {city && (
         <CityScene
