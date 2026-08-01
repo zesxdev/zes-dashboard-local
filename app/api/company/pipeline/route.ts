@@ -76,6 +76,17 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(runJson("feedback", company, String(item_id), author, comment, decision || "comment"));
       }
 
+      case "decide": {
+        const { item_id, decision, comment } = params;
+        if (!item_id || !decision) {
+          return NextResponse.json({ error: "item_id and decision required" }, { status: 400 });
+        }
+        if (!["approve", "defer", "reject"].includes(decision)) {
+          return NextResponse.json({ error: "decision must be approve, defer, or reject" }, { status: 400 });
+        }
+        return NextResponse.json(runJson("decide", company, String(item_id), decision, comment || ""));
+      }
+
       case "update_roster": {
         const { agents } = params;
         if (!agents || !Array.isArray(agents)) {

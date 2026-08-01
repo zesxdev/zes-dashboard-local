@@ -38,6 +38,7 @@ interface PipelineItem {
   updated_at: string;
   feedback_count: number;
   task_ids: number[];
+  awaiting_decision?: boolean;
 }
 
 interface Feedback {
@@ -49,10 +50,21 @@ interface Feedback {
   created_at: string;
 }
 
+interface Decision {
+  id: number;
+  item_id: number;
+  decision: string;
+  decided_by: string;
+  comment: string;
+  execution_status: string;
+  date: string;
+}
+
 interface PipelineData {
   stages: StageDef[];
   items: PipelineItem[];
   feedback: Feedback[];
+  decisions: Decision[];
   stage_counts: Record<string, number>;
   total: number;
 }
@@ -129,6 +141,8 @@ export default function CompanyPipelinePage() {
   const [feedbackItem, setFeedbackItem] = useState<number | null>(null);
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackDecision, setFeedbackDecision] = useState<"approve" | "reject" | "comment">("comment");
+  // Agency-style decision flow (approve/defer/reject with optional note)
+  const [attentionComments, setAttentionComments] = useState<Record<number, string>>({});
 
   // Setup form
   const [setupAgents, setSetupAgents] = useState([
@@ -196,6 +210,24 @@ export default function CompanyPipelinePage() {
     fetchData();
   };
 
+  const handleDecide = async (itemId: number, decision: "approve" | "defer" | "reject") => {
+    await fetch("/api/company/pipeline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "decide", company: companyId,
+        item_id: itemId, decision,
+        comment: attentionComments[itemId] || "",
+      }),
+    });
+    setAttentionComments(prev => {
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
+    fetchData();
+  };
+
   const handleSetup = async () => {
     const validAgents = setupAgents.filter(a => a.name.trim());
     if (validAgents.length === 0) return;
@@ -228,6 +260,8 @@ export default function CompanyPipelinePage() {
   const stageItems = (stageId: string) => items.filter(i => i.stage === stageId);
   const reviewItems = items.filter(i => i.stage === "review");
   const stagesWithItems = stages.filter(s => stageItems(s.id).length > 0 || s.id === "backlog");
+  const attentionItems = items.filter(i => i.awaiting_decision || i.stage === "review");
+  const decisions = pipeline?.decisions || [];
 
   return (
     <DashboardPageLayout
@@ -263,6 +297,61 @@ export default function CompanyPipelinePage() {
       {/* ──────────── BOARD TAB ──────────── */}
       {activeTab === "board" && (
         <>
+          {/* Needs Attention — agency-style decision inbox */}
+          {attentionItems.length > 0 && (
+            <DashboardCard
+              title="Needs Attention"
+              addon={<Badge variant="destructive" className="text-[9px]">{attentionItems.length} awaiting decision</Badge>}
+              frost="orange"
+              className="mb-4"
+            >
+              <div className="flex flex-col gap-3">
+                {attentionItems.map(item => (
+                  <div key={item.id} className="glass rounded-xl p-3">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <span className="text-xs font-semibold leading-tight">#{item.id} {item.title}</span>
+                      <Badge variant="outline" className={cn("text-[8px] shrink-0", STAGE_TEXT_COLORS[item.stage])}>
+                        {item.stage}
+                      </Badge>
+                    </div>
+                    {item.description && (
+                      <p className="text-[10px] text-muted-foreground line-clamp-2 mb-2">{item.description}</p>
+                    )}
+                    <Input
+                      value={attentionComments[item.id] || ""}
+                      onChange={e => setAttentionComments(prev => ({ ...prev, [item.id]: e.target.value }))}
+                      placeholder="Optional note for the decision log..."
+                      className="text-xs h-8 mb-2"
+                    />
+                    <div className="flex gap-1.5">
+                      <Button
+                        size="sm"
+                        className="text-[10px] h-7 flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400"
+                        onClick={() => handleDecide(item.id, "approve")}
+                      >
+                        <ThumbsUp className="size-3 mr-1" /> Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="text-[10px] h-7 flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400"
+                        onClick={() => handleDecide(item.id, "defer")}
+                      >
+                        <Clock className="size-3 mr-1" /> Defer
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="text-[10px] h-7 flex-1 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400"
+                        onClick={() => handleDecide(item.id, "reject")}
+                      >
+                        <ThumbsDown className="size-3 mr-1" /> Reject
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </DashboardCard>
+          )}
+
           {/* New item form */}
           <div className="flex gap-2 mb-4">
             <Input
@@ -455,6 +544,52 @@ export default function CompanyPipelinePage() {
                 </div>
               );
             })
+          )}
+
+          {/* Agency-style decision log */}
+          {decisions.length > 0 && (
+            <>
+              <div className="pt-4 flex items-center gap-2">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Decision Log
+                </span>
+                <div className="h-px flex-1 bg-border/30" />
+              </div>
+              {decisions.map(d => {
+                const item = items.find(i => i.id === d.item_id);
+                return (
+                  <div key={d.id} className="glass rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      {d.decision === "approve" ? (
+                        <CheckCircle2 className="size-4 text-emerald-400" />
+                      ) : d.decision === "reject" ? (
+                        <XCircle className="size-4 text-red-400" />
+                      ) : (
+                        <Clock className="size-4 text-amber-400" />
+                      )}
+                      <span className="text-xs font-semibold capitalize">{d.decision}</span>
+                      <Badge variant="outline" className={cn(
+                        "text-[9px]",
+                        d.execution_status === "complete" ? "text-emerald-400 border-emerald-500/30" :
+                        d.execution_status === "rejected" ? "text-red-400 border-red-500/30" :
+                        "text-amber-400 border-amber-500/30"
+                      )}>
+                        {d.execution_status}
+                      </Badge>
+                      {item && (
+                        <span className="text-[9px] text-muted-foreground font-mono">
+                          on #{item.id} &quot;{item.title.slice(0, 40)}&quot;
+                        </span>
+                      )}
+                      <span className="text-[9px] text-muted-foreground ml-auto">
+                        {d.decided_by} · {timeAgo(d.date)}
+                      </span>
+                    </div>
+                    {d.comment && <p className="text-xs text-muted-foreground">{d.comment}</p>}
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
       )}
