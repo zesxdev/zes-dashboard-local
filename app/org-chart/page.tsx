@@ -13,13 +13,13 @@ import OrgChart, { OrgNode } from "@/components/dashboard/org-chart";
 function buildOrgTree(agents: any[]): OrgNode[] {
   const agentMap = new Map<string, any>();
   for (const a of agents) {
-    agentMap.set(a.id, { ...a, children: [] });
+    agentMap.set(a.id, { ...a, reports: [] });
   }
   const roots: OrgNode[] = [];
   for (const a of agents) {
     const node = agentMap.get(a.id)!;
     if (a.reportsTo && agentMap.has(a.reportsTo)) {
-      agentMap.get(a.reportsTo)!.children.push(node);
+      agentMap.get(a.reportsTo)!.reports.push(node);
     } else {
       roots.push(node);
     }
@@ -100,7 +100,7 @@ export default function OrgChartPage() {
       header={{
         title: companyName,
         description: nodes.length > 0
-          ? `${nodes.length} root · ${nodes.reduce((s, n) => s + (n.children?.length || 0), 0)} direct reports · drag to reassign`
+          ? `${nodes.length} root · ${nodes.reduce((s, n) => s + (n.reports?.length || 0), 0)} direct reports · drag to reassign`
           : "Organization hierarchy",
         icon: companyId ? BuildingIcon : AtomIcon,
         actions: (
@@ -113,7 +113,7 @@ export default function OrgChartPage() {
             )}
             {companyId && (
               <Badge variant="outline" className="text-[9px]">
-                {nodes.reduce((sum, n) => sum + 1 + (n.children?.length || 0), 0)} AGENTS
+                {nodes.reduce((sum, n) => sum + 1 + (n.reports?.length || 0), 0)} AGENTS
               </Badge>
             )}
             <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={fetchOrg}>

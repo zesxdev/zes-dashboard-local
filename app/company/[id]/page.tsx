@@ -24,6 +24,7 @@ interface CompanyDetail {
   id: string; name: string; description?: string;
   status: string; monthlyBudgetCents: number; spentMonthCents: number;
   agents: Agent[]; isPrimary?: boolean;
+  goals?: { name: string; status: string; progress?: number }[];
 }
 
 function formatCents(cents: number): string {
@@ -175,7 +176,7 @@ export default function CompanyDetailPage() {
               change="USD"
               icon={DollarSign}
               frost="blue"
-              direction="up"
+              trend="up"
             />
           </div>
 

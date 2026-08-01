@@ -12,7 +12,7 @@ interface DashboardStatProps {
   description?: string;
   tag?: string;
   icon: React.ElementType;
-  intent?: "positive" | "negative" | "neutral";
+  intent?: "positive" | "negative" | "neutral" | "warning";
   direction?: "up" | "down";
   frost?: FrostColor;
 }
@@ -58,6 +58,7 @@ export default function DashboardStat({
   const getIntentClassName = () => {
     if (intent === "positive") return "text-success";
     if (intent === "negative") return "text-destructive";
+    if (intent === "warning") return "text-warning";
     return "text-muted-foreground";
   };
 

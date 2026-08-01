@@ -1,7 +1,7 @@
 "use client";
 
 import DashboardPageLayout from "@/components/dashboard/layout";
-import DashboardCard from "@/components/dashboard/card";
+import ServiceCard from "@/components/dashboard/service-card";
 import AtomIcon from "@/components/icons/atom";
 import { Router } from "lucide-react";
 
@@ -16,13 +16,12 @@ export default function BitRouterPage() {
         icon: AtomIcon,
       }}
     >
-      <DashboardCard
+      <ServiceCard
         title="BitRouter Gateway"
         description="LLM request routing & provider management"
         url={BITROUTER_URL}
         port={4356}
         icon={Router}
-        external
       />
     </DashboardPageLayout>
   );

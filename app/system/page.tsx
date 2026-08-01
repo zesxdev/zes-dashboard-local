@@ -5,7 +5,7 @@ import DashboardPageLayout from "@/components/dashboard/layout";
 import DashboardCard from "@/components/dashboard/card";
 import ProcessorIcon from "@/components/icons/proccesor";
 import { getSystemInfo, type SystemInfo } from "@/lib/api-client";
-import { getProxyStatus, type ProxyStatus, trimModelName, countRunningServices } from "@/lib/api-client";
+import { getProxyStatus, type ProxyStatus, trimModelName, countRunningServices, getServices } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import WiringDiagram from "@/components/wireflow/wiring-diagram";
@@ -24,7 +24,10 @@ export default function SystemPage() {
     const fetchAll = () => {
       getSystemInfo().then(setSysInfo);
       getProxyStatus().then(setProxy);
-      countRunningServices().then(setSvcCount);
+      getServices().then(services => {
+        const list = services ?? [];
+        setSvcCount({ total: list.length, running: countRunningServices(list.map(s => ({ running: s.status === "running" }))) });
+      });
       tick();
     };
     tick();

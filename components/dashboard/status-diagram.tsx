@@ -16,7 +16,6 @@ const SERVICE_MAP: Record<string, string> = {
   hermes: "hermes-webui",
   codex: "codex-web",
   claude_agent: "claude-proxy",
-  "bitrouter": "br",
   bitrouter: "bitrouter",
   router9: "r9",
   tor: "tor",

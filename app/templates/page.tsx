@@ -13,7 +13,6 @@ import {
   AlertCircle, X, BookTemplate,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import SelectSearch from "@/components/ui/select-search";
 /* ────────────── Types ────────────── */
 
 interface TemplateVariable {

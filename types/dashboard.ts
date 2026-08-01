@@ -67,3 +67,50 @@ export interface MockData {
 }
 
 export type TimePeriod = "week" | "month" | "year";
+
+export interface ApiRequest {
+  endpoint: string;
+  method: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+export interface ApiResponse {
+  status: number;
+  statusText: string;
+  body: string;
+  timing: number;
+  tokenUsage?: Record<string, unknown>;
+}
+
+export interface AgentConfig {
+  name: string;
+  provider?: string;
+  model?: string;
+  systemPrompt?: string;
+  tools?: string[];
+  [key: string]: unknown;
+}
+
+export interface Model {
+  id: string;
+  name?: string;
+  provider?: string;
+  context?: number;
+  [key: string]: unknown;
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  baseUrl: string;
+  color: string;
+}
+
+export interface ExampleTemplate {
+  name: string;
+  description: string;
+  method: string;
+  endpoint: string;
+  body: string;
+}

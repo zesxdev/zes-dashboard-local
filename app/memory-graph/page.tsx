@@ -271,7 +271,7 @@ export default function MemoryGraphPage() {
                     return (
                       <button
                         key={id}
-                        onClick={() => setSelectedId(id)}
+                        onClick={() => setSelectedId(Number(id))}
                         className="w-full text-left text-[10px] p-1.5 rounded bg-accent/10 hover:bg-accent/20 transition-colors line-clamp-2"
                       >
                         {node.text.slice(0, 80)}

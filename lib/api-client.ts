@@ -17,6 +17,21 @@ export interface SystemInfo {
   uptime: string;
   hostname: string;
   load: number[];
+  cpu_cores?: number;
+  arch?: string;
+  device?: string;
+  android?: string;
+  os?: string;
+  manufacturer?: string;
+  termux_version?: string;
+  runtimes?: { python?: string; node?: string; git?: string; npm?: string };
+}
+
+export interface ProxyStatus {
+  tor: { httpProxy?: string; socks5?: string; exitIp?: string };
+  gateway: { r9?: boolean };
+  rotator: { interval: string };
+  model: { full: string };
 }
 
 export interface ServiceStatus {
@@ -117,8 +132,8 @@ export function countRunningServices(services: { running: boolean }[]): number {
   return services.filter(s => s.running).length;
 }
 
-export async function getProxyStatus(): Promise<{ model: { full: string } } | null> {
-  return fetchJSON<{ model: { full: string } }>(`${API_BASE}/proxy-status`);
+export async function getProxyStatus(): Promise<ProxyStatus | null> {
+  return fetchJSON<ProxyStatus>(`${API_BASE}/proxy-status`);
 }
 
 export async function getModels(): Promise<{ models: import("@/types/dashboard").Model[] }> {
