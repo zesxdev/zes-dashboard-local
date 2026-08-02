@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
+import { readFile } from "fs/promises";
+import { join } from "path";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const PROM_URL = process.env.PROMETHEUS_URL || "http://localhost:4319/metrics";
+const HISTORY_FILE = join(
+  process.env.HOME || "/data/data/com.termux/files/home",
+  ".zes",
+  "usage-history.jsonl",
+);
 
 interface Series {
   name: string;
@@ -85,6 +92,51 @@ export async function GET() {
   const p50 = percentile(50);
   const p95 = percentile(95);
 
+  // per-bucket delta counts for the latency distribution chart
+  const distBuckets = durBuckets
+    .map((s) => ({ le: s.labels.le, v: s.value }))
+    .filter((b) => b.le !== "+Inf")
+    .sort((a, b) => parseFloat(a.le) - parseFloat(b.le));
+  const latencyDist: { range: string; count: number }[] = [];
+  let prevLe = 0;
+  let prevV = 0;
+  for (const b of distBuckets) {
+    const le = parseFloat(b.le);
+    const count = b.v - prevV;
+    if (count > 0) {
+      latencyDist.push({ range: prevLe === 0 ? `0-${le}s` : `${prevLe}-${le}s`, count });
+    }
+    prevLe = le;
+    prevV = b.v;
+  }
+
+  let history: {
+    ts: string;
+    requests: number;
+    inputTokens: number;
+    outputTokens: number;
+    avgLatencyMs: number;
+  }[] = [];
+  try {
+    const raw = await readFile(HISTORY_FILE, "utf-8");
+    history = raw
+      .split("\n")
+      .filter(Boolean)
+      .slice(-144) // last 12h at 5-min snapshots
+      .map((line) => {
+        const e = JSON.parse(line);
+        return {
+          ts: e.ts,
+          requests: e.requests ?? 0,
+          inputTokens: e.inputTokens ?? 0,
+          outputTokens: e.outputTokens ?? 0,
+          avgLatencyMs: e.avgLatencyMs ?? 0,
+        };
+      });
+  } catch {
+    history = [];
+  }
+
   const modelMap = new Map<string, { requests: number; input: number; output: number; latencySum: number; latencyCount: number }>();
   const keyOf = (s: Series) => `${s.labels.gen_ai_response_model || "unknown"} · ${s.labels.gen_ai_provider_name || "unknown"}`;
   for (const s of requests) {
@@ -129,6 +181,8 @@ export async function GET() {
       p95: p95 === null ? null : Math.round(p95 * 100) / 100,
     },
     byModel,
+    latencyDist,
+    history,
     seriesCount: series.length,
   });
 }
